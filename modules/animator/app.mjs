@@ -248,6 +248,7 @@ function redraw(model, restart, save) {
           undefined;
         }
         $render.set_drawing(paths);
+        $scene.set_drawing(paths);
         if (restart) {
           $render.reset_clock();
         } else {
@@ -471,6 +472,126 @@ function view_reveal_code(model) {
   }
 }
 
+function view_scene(model) {
+  return $html.div(
+    listPrepend($attr.class$("scene-area"), $List$Empty$const),
+    listPrepend(
+      $html.canvas(
+        listPrepend(
+          $attr.id("scene-canvas"),
+          listPrepend(
+            $attr.attribute("tabindex", "0"),
+            listPrepend(
+              $attr.attribute(
+                "aria-label",
+                "Your drawing extruded upwards to camera height. WASD to walk, arrows to look, Space to rise, Shift and Space to descend, R to reset.",
+              ),
+              listPrepend(
+                $attr.attribute("aria-describedby", "scene-help"),
+                $List$Empty$const,
+              ),
+            ),
+          ),
+        ),
+      ),
+      listPrepend(
+        $html.div(
+          listPrepend($attr.class$("scene-legend"), $List$Empty$const),
+          listPrepend(
+            $html.span(
+              $List$Empty$const,
+              listPrepend($html.text(model.library.selected), $List$Empty$const),
+            ),
+            listPrepend(
+              $html.span(
+                $List$Empty$const,
+                listPrepend(
+                  $html.text("Complete drawing · extruded to viewpoint height"),
+                  $List$Empty$const,
+                ),
+              ),
+              $List$Empty$const,
+            ),
+          ),
+        ),
+        listPrepend(
+          $html.div(
+            listPrepend(
+              $attr.class$("scene-crosshair"),
+              listPrepend(
+                $attr.attribute("aria-hidden", "true"),
+                $List$Empty$const,
+              ),
+            ),
+            listPrepend($html.text("+"), $List$Empty$const),
+          ),
+          listPrepend(
+            $html.div(
+              listPrepend(
+                $attr.class$("scene-help"),
+                listPrepend($attr.id("scene-help"), $List$Empty$const),
+              ),
+              listPrepend(
+                $html.p(
+                  $List$Empty$const,
+                  listPrepend(
+                    $html.text("Click the scene to explore"),
+                    $List$Empty$const,
+                  ),
+                ),
+                listPrepend(
+                  $html.span(
+                    $List$Empty$const,
+                    listPrepend(
+                      $html.text(
+                        "W A S D  walk   /   ← ↑ ↓ →  look   /   Space  up   /   Shift + Space  down   /   R  reset",
+                      ),
+                      $List$Empty$const,
+                    ),
+                  ),
+                  listPrepend(
+                    $html.span(
+                      listPrepend(
+                        $attr.id("scene-status"),
+                        listPrepend(
+                          $attr.attribute("role", "status"),
+                          $List$Empty$const,
+                        ),
+                      ),
+                      $List$Empty$const,
+                    ),
+                    $List$Empty$const,
+                  ),
+                ),
+              ),
+            ),
+            listPrepend(
+              (() => {
+                let $ = model.output;
+                if ($ === "") {
+                  return $element.none();
+                } else {
+                  return $html.pre(
+                    listPrepend(
+                      $attr.class$("output error-output"),
+                      listPrepend(
+                        $attr.attribute("role", "alert"),
+                        $List$Empty$const,
+                      ),
+                    ),
+                    listPrepend($html.text(model.output), $List$Empty$const),
+                  );
+                }
+              })(),
+              $List$Empty$const,
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
 function view_controls(model) {
   return $html.div(
     listPrepend($attr.class$("controls"), $List$Empty$const),
@@ -595,7 +716,10 @@ function view_controls(model) {
         ),
         listPrepend(
           $html.div(
-            listPrepend($attr.class$("slider-control"), $List$Empty$const),
+            listPrepend(
+              $attr.class$("slider-control speed-control"),
+              $List$Empty$const,
+            ),
             listPrepend(
               $html.label(
                 listPrepend($attr.for$("speed-slider"), $List$Empty$const),
@@ -696,116 +820,6 @@ function view_controls(model) {
   );
 }
 
-function view_scene() {
-  return $html.div(
-    listPrepend($attr.class$("scene-area"), $List$Empty$const),
-    listPrepend(
-      $html.canvas(
-        listPrepend(
-          $attr.id("scene-canvas"),
-          listPrepend(
-            $attr.attribute("tabindex", "0"),
-            listPrepend(
-              $attr.attribute(
-                "aria-label",
-                "3D scene with a cube, tetrahedron, and parallelepiped. Use WASD to walk, arrow keys to look, and R to reset.",
-              ),
-              listPrepend(
-                $attr.attribute("aria-describedby", "scene-help"),
-                $List$Empty$const,
-              ),
-            ),
-          ),
-        ),
-      ),
-      listPrepend(
-        $html.div(
-          listPrepend($attr.class$("scene-legend"), $List$Empty$const),
-          listPrepend(
-            $html.span(
-              listPrepend($attr.class$("legend-cube"), $List$Empty$const),
-              listPrepend($html.text("01 / Cube"), $List$Empty$const),
-            ),
-            listPrepend(
-              $html.span(
-                listPrepend($attr.class$("legend-tetra"), $List$Empty$const),
-                listPrepend($html.text("02 / Tetrahedron"), $List$Empty$const),
-              ),
-              listPrepend(
-                $html.span(
-                  listPrepend(
-                    $attr.class$("legend-parallel"),
-                    $List$Empty$const,
-                  ),
-                  listPrepend(
-                    $html.text("03 / Parallelepiped"),
-                    $List$Empty$const,
-                  ),
-                ),
-                $List$Empty$const,
-              ),
-            ),
-          ),
-        ),
-        listPrepend(
-          $html.div(
-            listPrepend(
-              $attr.class$("scene-crosshair"),
-              listPrepend(
-                $attr.attribute("aria-hidden", "true"),
-                $List$Empty$const,
-              ),
-            ),
-            listPrepend($html.text("+"), $List$Empty$const),
-          ),
-          listPrepend(
-            $html.div(
-              listPrepend(
-                $attr.class$("scene-help"),
-                listPrepend($attr.id("scene-help"), $List$Empty$const),
-              ),
-              listPrepend(
-                $html.p(
-                  $List$Empty$const,
-                  listPrepend(
-                    $html.text("Click the scene to explore"),
-                    $List$Empty$const,
-                  ),
-                ),
-                listPrepend(
-                  $html.span(
-                    $List$Empty$const,
-                    listPrepend(
-                      $html.text(
-                        "W A S D  walk   /   ← ↑ ↓ →  look   /   Shift  faster   /   R  reset",
-                      ),
-                      $List$Empty$const,
-                    ),
-                  ),
-                  listPrepend(
-                    $html.span(
-                      listPrepend(
-                        $attr.id("scene-status"),
-                        listPrepend(
-                          $attr.attribute("role", "status"),
-                          $List$Empty$const,
-                        ),
-                      ),
-                      $List$Empty$const,
-                    ),
-                    $List$Empty$const,
-                  ),
-                ),
-              ),
-            ),
-            $List$Empty$const,
-          ),
-        ),
-      ),
-    ),
-  );
-}
-
 function view_scene_controls(model) {
   return $html.div(
     listPrepend($attr.class$("scene-toolbar"), $List$Empty$const),
@@ -820,7 +834,7 @@ function view_scene_controls(model) {
           listPrepend(
             $html.h1(
               $List$Empty$const,
-              listPrepend($html.text("Spatial playground"), $List$Empty$const),
+              listPrepend($html.text("Drawings in space"), $List$Empty$const),
             ),
             $List$Empty$const,
           ),
@@ -918,12 +932,12 @@ function view_anim(model) {
     listPrepend(
       view_scene_controls(model),
       listPrepend(
-        view_scene(),
+        $html.div(
+          listPrepend($attr.class$("drawing-controls"), $List$Empty$const),
+          listPrepend(view_controls(model), $List$Empty$const),
+        ),
         listPrepend(
-          $html.div(
-            listPrepend($attr.class$("drawing-controls"), $List$Empty$const),
-            listPrepend(view_controls(model), $List$Empty$const),
-          ),
+          view_scene(model),
           listPrepend(
             $html.div(
               listPrepend($attr.class$("canvas-area"), $List$Empty$const),
@@ -1008,15 +1022,15 @@ export function main() {
       "let_assert",
       FILEPATH,
       "app",
-      442,
+      450,
       "main",
       "Pattern match failed, no pattern matched the value.",
       {
         value: $,
-        start: 14203,
-        end: 14252,
-        pattern_start: 14214,
-        pattern_end: 14219
+        start: 14430,
+        end: 14479,
+        pattern_start: 14441,
+        pattern_end: 14446
       }
     )
   }

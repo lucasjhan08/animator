@@ -4,7 +4,7 @@ export const FAR = 160;
 export const FOV = Math.PI / 3;
 export const controlledKeys = new Set([
   "KeyW", "KeyA", "KeyS", "KeyD", "ArrowLeft", "ArrowRight",
-  "ArrowUp", "ArrowDown", "ShiftLeft", "ShiftRight", "KeyR",
+  "ArrowUp", "ArrowDown", "ShiftLeft", "ShiftRight", "Space", "KeyR",
 ]);
 
 export function initialCamera() {
@@ -21,7 +21,11 @@ export function moveCamera(camera, keys, elapsed) {
   let forward = pressed("KeyW") - pressed("KeyS");
   let right = pressed("KeyD") - pressed("KeyA");
   const length = Math.hypot(forward, right) || 1;
-  const distance = dt * (keys.has("ShiftLeft") || keys.has("ShiftRight") ? 8 : 3.5);
+  const shift = keys.has("ShiftLeft") || keys.has("ShiftRight");
+  const distance = dt * (shift && !keys.has("Space") ? 8 : 3.5);
+  if (keys.has("Space")) {
+    camera.y = Math.max(0.2, Math.min(40, camera.y + dt * 3.5 * (shift ? -1 : 1)));
+  }
   forward *= distance / length;
   right *= distance / length;
   camera.x += Math.sin(camera.yaw) * forward + Math.cos(camera.yaw) * right;
@@ -51,27 +55,55 @@ export const boxFaces = [
   [3, 7, 6, 2], [0, 4, 7, 3], [1, 2, 6, 5],
 ];
 
-function box(origin, u, v, w) {
-  return [[0,0,0], [1,0,0], [1,1,0], [0,1,0], [0,0,1], [1,0,1], [1,1,1], [0,1,1]]
-    .map(([a,b,c]) => origin.map((value, i) => value + a*u[i] + b*v[i] + c*w[i]));
+// Each visible stroke segment becomes a closed wall with its original footprint.
+// Height is normalized to one here and scaled to the camera height in the shader.
+export function drawingMeshes(paths) {
+  const segments = [];
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  for (const path of paths) {
+    if (!Number.isFinite(path.thickness) || path.thickness <= 0) continue;
+    const points = Array.from(path.points);
+    for (let i = 1; i < points.length; i++) {
+      const a = points[i - 1], b = points[i];
+      if (![a.x, a.y, b.x, b.y].every(Number.isFinite)) continue;
+      const length = Math.hypot(b.x - a.x, b.y - a.y);
+      if (!Number.isFinite(length) || length < 1e-9) continue;
+      segments.push({ a, b, thickness: path.thickness, color: path.color });
+      const radius = path.thickness / 2;
+      minX = Math.min(minX, a.x - radius, b.x - radius);
+      maxX = Math.max(maxX, a.x + radius, b.x + radius);
+      minY = Math.min(minY, a.y - radius, b.y - radius);
+      maxY = Math.max(maxY, a.y + radius, b.y + radius);
+    }
+  }
+  if (!segments.length) return [];
+  const extent = Math.max(maxX - minX, maxY - minY, 1);
+  if (!Number.isFinite(extent)) return [];
+  const scale = 10 / extent;
+  const centerX = minX / 2 + maxX / 2, centerY = minY / 2 + maxY / 2;
+  return segments.map(({ a, b, thickness, color }) => {
+    const ax = (a.x - centerX) * scale, az = (a.y - centerY) * scale;
+    const bx = (b.x - centerX) * scale, bz = (b.y - centerY) * scale;
+    const length = Math.hypot(bx - ax, bz - az);
+    const halfWidth = Math.max(0.0125, thickness * scale / 2);
+    const nx = -(bz - az) / length * halfWidth;
+    const nz = (bx - ax) / length * halfWidth;
+    const footprint = [[ax + nx, az + nz], [bx + nx, bz + nz], [bx - nx, bz - nz], [ax - nx, az - nz]];
+    const rgb = /^#[0-9a-f]{6}$/i.test(color)
+      ? [1, 3, 5].map(i => parseInt(color.slice(i, i + 2), 16) / 255)
+      : [0.54, 0.87, 1];
+    return {
+      color: rgb, faces: boxFaces,
+      vertices: [0, 1].flatMap(y => footprint.map(([x, z]) => [x, y, z])),
+    };
+  });
 }
 
-export function sceneMeshes() {
-  return [
-    { name: "Cube", color: [0.28, 0.78, 0.96], faces: boxFaces,
-      vertices: box([-5.2, 0, 1], [2.4, 0, 0], [0, 2.4, 0], [0, 0, 2.4]) },
-    { name: "Tetrahedron", color: [1, 0.64, 0.3],
-      vertices: [[0, 2.8, 4], [-1.62, 0, 3.065], [1.62, 0, 3.065], [0, 0, 5.87]],
-      faces: [[0, 2, 1], [0, 3, 2], [0, 1, 3], [1, 2, 3]] },
-    { name: "Parallelepiped", color: [0.65, 0.52, 0.98], faces: boxFaces,
-      vertices: box([2.7, 0, 0.8], [2.6, 0, 0.4], [0.9, 2.6, 0.2], [-0.45, 0, 2.1]) },
-  ];
-}
-
-export function buildGeometry() {
+export function buildGeometry(paths = []) {
   const triangles = [], lines = [];
   const vertex = (target, point, color) => target.push(...point, ...color);
-  for (const mesh of sceneMeshes()) {
+  const meshes = drawingMeshes(paths);
+  for (const mesh of meshes) {
     const center = [0, 1, 2].map(i => mesh.vertices.reduce((sum, p) => sum + p[i], 0) / mesh.vertices.length);
     const edges = new Set();
     for (const face of mesh.faces) {
@@ -106,5 +138,5 @@ export function buildGeometry() {
     const color = i % 5 === 0 ? [0.16, 0.23, 0.29] : [0.09, 0.13, 0.18];
     for (const p of [[i,0,-60], [i,0,60], [-60,0,i], [60,0,i]]) vertex(lines, p, color);
   }
-  return { triangles: new Float32Array(triangles), lines: new Float32Array(lines) };
+  return { triangles: new Float32Array(triangles), lines: new Float32Array(lines), segmentCount: meshes.length };
 }

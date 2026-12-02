@@ -7,6 +7,14 @@ let renderer = null;
 let frameId = null;
 let previousTime = null;
 const keys = new Set();
+let drawingPaths = [];
+let drawingRevision = 0;
+let segmentCount = 0;
+
+export function setDrawing(paths) {
+  drawingPaths = Array.from(paths, path => ({ ...path, points: Array.from(path.points) }));
+  drawingRevision++;
+}
 
 const vertexShader = `
   attribute vec3 aPosition;
@@ -14,10 +22,13 @@ const vertexShader = `
   uniform vec3 uCamera;
   uniform vec2 uAngles;
   uniform float uAspect;
+  uniform float uHeight;
   varying vec3 vColor;
   varying float vDepth;
   void main() {
-    vec3 p = aPosition - uCamera;
+    vec3 world = aPosition;
+    if (world.y > 0.0) world.y *= uHeight;
+    vec3 p = world - uCamera;
     float cy = cos(uAngles.x), sy = sin(uAngles.x);
     float cp = cos(uAngles.y), sp = sin(uAngles.y);
     float forward = p.x * sy + p.z * cy;
@@ -70,14 +81,22 @@ function makeRenderer(element) {
   const cameraLocation = gl.getUniformLocation(program, "uCamera");
   const angles = gl.getUniformLocation(program, "uAngles");
   const aspect = gl.getUniformLocation(program, "uAspect");
-  const geometry = buildGeometry();
-  function upload(data) {
-    const buffer = gl.createBuffer();
+  const heightLocation = gl.getUniformLocation(program, "uHeight");
+  let uploadedRevision = -1;
+  function upload(data, buffer = gl.createBuffer()) {
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
     gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
     return { buffer, count: data.length / 6 };
   }
-  const triangles = upload(geometry.triangles), lines = upload(geometry.lines);
+  let triangles = null, lines = null;
+  function updateGeometry() {
+    if (uploadedRevision === drawingRevision) return;
+    const geometry = buildGeometry(drawingPaths);
+    triangles = upload(geometry.triangles, triangles?.buffer);
+    lines = upload(geometry.lines, lines?.buffer);
+    segmentCount = geometry.segmentCount;
+    uploadedRevision = drawingRevision;
+  }
   gl.enable(gl.DEPTH_TEST);
   gl.depthFunc(gl.LEQUAL);
   gl.clearColor(0.025, 0.04, 0.065, 1);
@@ -90,6 +109,7 @@ function makeRenderer(element) {
     gl.drawArrays(mode, 0, buffer.count);
   }
   return () => {
+    updateGeometry();
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const width = Math.max(1, Math.round(element.clientWidth * dpr));
     const height = Math.max(1, Math.round(element.clientHeight * dpr));
@@ -101,6 +121,7 @@ function makeRenderer(element) {
     gl.uniform3f(cameraLocation, camera.x, camera.y, camera.z);
     gl.uniform2f(angles, camera.yaw, camera.pitch);
     gl.uniform1f(aspect, width / height);
+    gl.uniform1f(heightLocation, camera.y);
     // Push filled surfaces slightly back so outlines do not flicker against them.
     gl.enable(gl.POLYGON_OFFSET_FILL);
     gl.polygonOffset(1, 1);
@@ -111,15 +132,24 @@ function makeRenderer(element) {
 }
 
 function bindControls(element) {
+  function syncShift(event) {
+    if (event.shiftKey === false) {
+      keys.delete("ShiftLeft"); keys.delete("ShiftRight");
+    } else if (event.shiftKey && !keys.has("ShiftLeft") && !keys.has("ShiftRight")) {
+      keys.add("ShiftLeft");
+    }
+  }
   element.addEventListener("pointerdown", () => element.focus({ preventScroll: true }));
   element.addEventListener("keydown", event => {
     if (!active || !controlledKeys.has(event.code) || event.ctrlKey || event.metaKey || event.altKey) return;
     event.preventDefault();
+    syncShift(event);
     if (event.code === "KeyR") resetCamera();
     else keys.add(event.code);
   });
   element.addEventListener("keyup", event => {
     keys.delete(event.code);
+    syncShift(event);
     if (active && controlledKeys.has(event.code)) event.preventDefault();
   });
   element.addEventListener("blur", () => keys.clear());
@@ -152,9 +182,12 @@ function frame(time) {
   if (canvas && renderer && canvas.clientWidth && canvas.clientHeight && !document.hidden) {
     moveCamera(camera, keys, dt);
     renderer();
-    status(document.activeElement === canvas
-      ? `Exploring · X ${camera.x.toFixed(1)} / Z ${camera.z.toFixed(1)}`
-      : "Click the scene or press Tab to focus it. Keyboard controls stay inside the scene.");
+    const height = `Height ${camera.y.toFixed(1)} · extrusion matches your viewpoint`;
+    status(!segmentCount
+      ? "No visible strokes. Choose a drawing or add paths in the drawing editor."
+      : document.activeElement === canvas
+        ? `X ${camera.x.toFixed(1)} / Z ${camera.z.toFixed(1)} · ${height}`
+        : `Click the scene to explore · ${height}`);
   }
   frameId = requestAnimationFrame(frame);
 }
