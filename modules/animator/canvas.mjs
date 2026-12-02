@@ -19,15 +19,6 @@ let clock = 0; // the drawing's time, in tenths of a second, in [0, endClock]
 let lastTs = 0;
 let running = false;
 let framesWithoutCanvas = 0;
-let patternMode = "original";
-let tileSize = 180;
-let tileCanvas = null;
-
-export function setPattern(mode, size) {
-  patternMode = ["grid", "mirror", "rotate", "both"].includes(mode) ? mode : "original";
-  tileSize = Number.isFinite(size) ? clamp(size, 80, 320) : 180;
-}
-
 const TENTHS_PER_SECOND = 10;
 // How many frames (about 10 seconds' worth) to wait for the canvas to appear
 // before reporting that it hasn't.
@@ -53,37 +44,12 @@ export function setDrawing(pathList) {
   // already-finished drawing shows the new shape complete, rather than restarting.
   // `endClock` is the moment the last path finishes drawing, past which the frame
   // loop holds time still (see frame).
-  drawing = { paths, bounds: drawingBounds(paths), endClock: drawingEndClock(paths) };
+  drawing = { paths, endClock: drawingEndClock(paths) };
   if (!running) {
     running = true;
     lastTs = performance.now();
     requestAnimationFrame(frame);
   }
-}
-
-// Use the finished drawing, including round stroke caps, so tiles fit tightly
-// without changing size or position as the animation reveals more of a path.
-function drawingBounds(paths) {
-  let minX = Infinity;
-  let minY = Infinity;
-  let maxX = -Infinity;
-  let maxY = -Infinity;
-  for (const p of paths) {
-    if (p.pts.length < 4 || !Number.isFinite(p.thickness) || p.thickness <= 0) continue;
-    const radius = p.thickness / 2;
-    for (let i = 0; i < p.pts.length; i += 2) {
-      const x = p.pts[i];
-      const y = p.pts[i + 1];
-      if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
-      minX = Math.min(minX, x - radius);
-      minY = Math.min(minY, y - radius);
-      maxX = Math.max(maxX, x + radius);
-      maxY = Math.max(maxY, y + radius);
-    }
-  }
-  return minX === Infinity ? null : {
-    minX, minY, width: maxX - minX, height: maxY - minY,
-  };
 }
 
 // The clock at which every path has fully drawn — the largest per-path finish
@@ -155,66 +121,17 @@ function findCanvas() {
 
 function render() {
   if (!findCanvas()) return;
+  if (!canvas.clientWidth || !canvas.clientHeight) return;
   ensureSize();
   const w = canvas.width;
   const h = canvas.height;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, w, h);
-  if (patternMode !== "original") {
-    renderPattern(w, h);
-    return;
-  }
   // Draw functions work in a 0..1000 world centred on the origin: scale it to
   // fill the canvas and translate (0, 0) to the middle, so positive coordinates
   // run toward the bottom-right corner.
   ctx.setTransform(w / 1000, 0, 0, h / 1000, w / 2, h / 2);
   renderPaths(ctx);
-}
-
-// Render the paths once into a tightly cropped tile, then stamp copies.
-// Geometry and animation work stay independent of the number of visible tiles.
-function renderPattern(w, h) {
-  const bounds = drawing.bounds;
-  if (!bounds) return;
-  const side = Math.max(1, Math.round(tileSize * (window.devicePixelRatio || 1)));
-  const scale = side / Math.max(bounds.width, bounds.height);
-  const tileWidth = Math.max(1, Math.round(bounds.width * scale));
-  const tileHeight = Math.max(1, Math.round(bounds.height * scale));
-  if (!tileCanvas) tileCanvas = document.createElement("canvas");
-  if (tileCanvas.width !== tileWidth || tileCanvas.height !== tileHeight) {
-    tileCanvas.width = tileWidth;
-    tileCanvas.height = tileHeight;
-  }
-  const tile = tileCanvas.getContext("2d");
-  tile.setTransform(1, 0, 0, 1, 0, 0);
-  tile.clearRect(0, 0, tileWidth, tileHeight);
-  const sx = tileWidth / bounds.width;
-  const sy = tileHeight / bounds.height;
-  tile.setTransform(sx, 0, 0, sy, -bounds.minX * sx, -bounds.minY * sy);
-  renderPaths(tile);
-  const rotate = patternMode === "rotate" || patternMode === "both";
-  // Quarter turns swap rectangular bounds. Alternate row orientations and use
-  // each row's actual dimensions so rotated copies also meet without padding.
-  for (let row = 0, y = 0; y < h; row++) {
-    const quarterTurn = rotate && row % 2 === 1;
-    const cellWidth = quarterTurn ? tileHeight : tileWidth;
-    const cellHeight = quarterTurn ? tileWidth : tileHeight;
-    const cols = Math.ceil(w / cellWidth);
-    const x0 = (w - cols * cellWidth) / 2;
-    for (let col = 0; col < cols; col++) {
-      ctx.save();
-      ctx.translate(x0 + (col + 0.5) * cellWidth, y + cellHeight / 2);
-      if (rotate) {
-        ctx.rotate(((row % 2) + 2 * (col % 2)) * Math.PI / 2);
-      }
-      if (patternMode === "mirror" || patternMode === "both") {
-        ctx.scale(col % 2 ? -1 : 1, row % 2 ? -1 : 1);
-      }
-      ctx.drawImage(tileCanvas, -tileWidth / 2, -tileHeight / 2);
-      ctx.restore();
-    }
-    y += cellHeight;
-  }
 }
 
 function renderPaths(context) {

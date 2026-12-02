@@ -24,14 +24,14 @@ import {
   makeError,
 } from "./gleam.mjs";
 import * as $parser from "./parser.mjs";
-import * as $pattern_demo from "./pattern_demo.mjs";
 import * as $render from "./render.mjs";
+import * as $scene from "./scene.mjs";
 import * as $shape from "./shape.mjs";
 
 const FILEPATH = "src/app.gleam";
 
 export class Model extends $CustomType {
-  constructor(source, code_open, output, library, shape_slider, speed, menu_revision, pattern_mode, tile_size) {
+  constructor(source, code_open, output, library, shape_slider, speed, menu_revision, scene_open) {
     super();
     this.source = source;
     this.code_open = code_open;
@@ -40,11 +40,10 @@ export class Model extends $CustomType {
     this.shape_slider = shape_slider;
     this.speed = speed;
     this.menu_revision = menu_revision;
-    this.pattern_mode = pattern_mode;
-    this.tile_size = tile_size;
+    this.scene_open = scene_open;
   }
 }
-export const Model$Model = (source, code_open, output, library, shape_slider, speed, menu_revision, pattern_mode, tile_size) =>
+export const Model$Model = (source, code_open, output, library, shape_slider, speed, menu_revision, scene_open) =>
   new Model(source,
   code_open,
   output,
@@ -52,8 +51,7 @@ export const Model$Model = (source, code_open, output, library, shape_slider, sp
   shape_slider,
   speed,
   menu_revision,
-  pattern_mode,
-  tile_size);
+  scene_open);
 export const Model$isModel = (value) => value instanceof Model;
 export const Model$Model$source = (value) => value.source;
 export const Model$Model$0 = (value) => value.source;
@@ -69,10 +67,8 @@ export const Model$Model$speed = (value) => value.speed;
 export const Model$Model$5 = (value) => value.speed;
 export const Model$Model$menu_revision = (value) => value.menu_revision;
 export const Model$Model$6 = (value) => value.menu_revision;
-export const Model$Model$pattern_mode = (value) => value.pattern_mode;
-export const Model$Model$7 = (value) => value.pattern_mode;
-export const Model$Model$tile_size = (value) => value.tile_size;
-export const Model$Model$8 = (value) => value.tile_size;
+export const Model$Model$scene_open = (value) => value.scene_open;
+export const Model$Model$7 = (value) => value.scene_open;
 
 export class SetCode extends $CustomType {
   constructor($0) {
@@ -144,31 +140,20 @@ export const Msg$Reset$const = new Reset();
 export const Msg$Reset = () => Msg$Reset$const;
 export const Msg$isReset = (value) => value instanceof Reset;
 
-export class SetPattern extends $CustomType {
+export class SetScene extends $CustomType {
   constructor($0) {
     super();
     this[0] = $0;
   }
 }
-export const Msg$SetPattern = ($0) => new SetPattern($0);
-export const Msg$isSetPattern = (value) => value instanceof SetPattern;
-export const Msg$SetPattern$0 = (value) => value[0];
+export const Msg$SetScene = ($0) => new SetScene($0);
+export const Msg$isSetScene = (value) => value instanceof SetScene;
+export const Msg$SetScene$0 = (value) => value[0];
 
-export class SetTileSize extends $CustomType {
-  constructor($0) {
-    super();
-    this[0] = $0;
-  }
-}
-export const Msg$SetTileSize = ($0) => new SetTileSize($0);
-export const Msg$isSetTileSize = (value) => value instanceof SetTileSize;
-export const Msg$SetTileSize$0 = (value) => value[0];
-
-export class LoadPatternDemo extends $CustomType {}
-export const Msg$LoadPatternDemo$const = new LoadPatternDemo();
-export const Msg$LoadPatternDemo = () => Msg$LoadPatternDemo$const;
-export const Msg$isLoadPatternDemo = (value) =>
-  value instanceof LoadPatternDemo;
+export class ResetCamera extends $CustomType {}
+export const Msg$ResetCamera$const = new ResetCamera();
+export const Msg$ResetCamera = () => Msg$ResetCamera$const;
+export const Msg$isResetCamera = (value) => value instanceof ResetCamera;
 
 const default_code = "fn draw(shape_slider: Int) -> List(Path) {\n  [Path(Line(Point(0, 0), Point(100, 100)), 0, 10, 2)]\n}\n";
 
@@ -203,11 +188,13 @@ export function init(_) {
       10,
       1.0,
       0,
-      "original",
-      180,
+      true,
     ),
     $effect.from(
-      (dispatch) => { return dispatch(new LoadLibrary($data.load())); },
+      (dispatch) => {
+        $scene.set_active(true);
+        return dispatch(new LoadLibrary($data.load()));
+      },
     ),
   ];
 }
@@ -251,8 +238,7 @@ function redraw(model, restart, save) {
       model.shape_slider,
       model.speed,
       model.menu_revision,
-      model.pattern_mode,
-      model.tile_size,
+      model.scene_open,
     ),
     $effect.from(
       (_) => {
@@ -284,8 +270,7 @@ function open_library(model, library) {
       model.shape_slider,
       model.speed,
       model.menu_revision,
-      model.pattern_mode,
-      model.tile_size,
+      model.scene_open,
     ),
     true,
     true,
@@ -325,8 +310,7 @@ export function update(model, msg) {
         model.shape_slider,
         model.speed,
         model.menu_revision,
-        model.pattern_mode,
-        model.tile_size,
+        model.scene_open,
       ),
       true,
       true,
@@ -341,8 +325,7 @@ export function update(model, msg) {
         model.shape_slider,
         model.speed,
         model.menu_revision,
-        model.pattern_mode,
-        model.tile_size,
+        model.scene_open,
       ),
       $effect.none(),
     ];
@@ -385,8 +368,7 @@ export function update(model, msg) {
       model.shape_slider,
       model.speed,
       model.menu_revision + 1,
-      model.pattern_mode,
-      model.tile_size,
+      model.scene_open,
     );
     let name$1 = $string.trim(name);
     if (name$1 === "") {
@@ -419,8 +401,7 @@ export function update(model, msg) {
           $int.clamp(value$1, 0, 100),
           model.speed,
           model.menu_revision,
-          model.pattern_mode,
-          model.tile_size,
+          model.scene_open,
         ),
         false,
         false,
@@ -443,8 +424,7 @@ export function update(model, msg) {
           model.shape_slider,
           speed,
           model.menu_revision,
-          model.pattern_mode,
-          model.tile_size,
+          model.scene_open,
         ),
         $effect.from((_) => { return $render.set_speed(speed); }),
       ];
@@ -453,25 +433,8 @@ export function update(model, msg) {
     }
   } else if (msg instanceof Reset) {
     return [model, $effect.from((_) => { return $render.reset_clock(); })];
-  } else if (msg instanceof SetPattern) {
-    let mode = msg[0];
-    let _block;
-    let $ = $list.contains(
-      listPrepend(
-        "grid",
-        listPrepend(
-          "mirror",
-          listPrepend("rotate", listPrepend("both", $List$Empty$const)),
-        ),
-      ),
-      mode,
-    );
-    if ($) {
-      _block = mode;
-    } else {
-      _block = "original";
-    }
-    let mode$1 = _block;
+  } else if (msg instanceof SetScene) {
+    let active = msg[0];
     return [
       new Model(
         model.source,
@@ -481,52 +444,12 @@ export function update(model, msg) {
         model.shape_slider,
         model.speed,
         model.menu_revision,
-        mode$1,
-        model.tile_size,
+        active,
       ),
-      $effect.from(
-        (_) => { return $render.set_pattern(mode$1, model.tile_size); },
-      ),
+      $effect.from((_) => { return $scene.set_active(active); }),
     ];
-  } else if (msg instanceof SetTileSize) {
-    let value = msg[0];
-    let $ = $int.parse(value);
-    if ($ instanceof Ok) {
-      let size = $[0];
-      let size$1 = $int.clamp(size, 80, 320);
-      return [
-        new Model(
-          model.source,
-          model.code_open,
-          model.output,
-          model.library,
-          model.shape_slider,
-          model.speed,
-          model.menu_revision,
-          model.pattern_mode,
-          size$1,
-        ),
-        $effect.from(
-          (_) => { return $render.set_pattern(model.pattern_mode, size$1); },
-        ),
-      ];
-    } else {
-      return [model, $effect.none()];
-    }
   } else {
-    let name = "woven_pinwheel";
-    let _block;
-    let $ = $list.key_find(model.library.drawings, name);
-    if ($ instanceof Ok) {
-      _block = model.library.drawings;
-    } else {
-      _block = $list.append(
-        model.library.drawings,
-        listPrepend([name, $pattern_demo.source], $List$Empty$const),
-      );
-    }
-    let drawings = _block;
-    return open_library(model, new $data.Library(name, drawings));
+    return [model, $effect.from((_) => { return $scene.reset_camera(); })];
   }
 }
 
@@ -546,143 +469,6 @@ function view_reveal_code(model) {
       listPrepend($html.text("⟩"), $List$Empty$const),
     );
   }
-}
-
-function view_pattern_controls(model) {
-  return $html.div(
-    listPrepend($attr.class$("controls pattern-controls"), $List$Empty$const),
-    listPrepend(
-      $html.div(
-        listPrepend($attr.class$("library-control"), $List$Empty$const),
-        listPrepend(
-          $html.label(
-            listPrepend($attr.for$("pattern-mode"), $List$Empty$const),
-            listPrepend($html.text("Pattern studio"), $List$Empty$const),
-          ),
-          listPrepend(
-            $html.select(
-              listPrepend(
-                $attr.id("pattern-mode"),
-                listPrepend(
-                  $attr.value(model.pattern_mode),
-                  listPrepend(
-                    $event.on_change((var0) => { return new SetPattern(var0); }),
-                    $List$Empty$const,
-                  ),
-                ),
-              ),
-              $list.map(
-                listPrepend(
-                  ["original", "Original drawing"],
-                  listPrepend(
-                    ["grid", "Repeating grid"],
-                    listPrepend(
-                      ["mirror", "Alternating mirrors"],
-                      listPrepend(
-                        ["rotate", "Quarter-turn rotations"],
-                        listPrepend(
-                          ["both", "Mirrors + rotations"],
-                          $List$Empty$const,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                (option) => {
-                  return $html.option(
-                    listPrepend(
-                      $attr.value(option[0]),
-                      listPrepend(
-                        $attr.selected(model.pattern_mode === option[0]),
-                        $List$Empty$const,
-                      ),
-                    ),
-                    option[1],
-                  );
-                },
-              ),
-            ),
-            $List$Empty$const,
-          ),
-        ),
-      ),
-      listPrepend(
-        $html.div(
-          listPrepend($attr.class$("slider-control"), $List$Empty$const),
-          listPrepend(
-            $html.label(
-              listPrepend($attr.for$("tile-size"), $List$Empty$const),
-              listPrepend(
-                $html.text(
-                  ("Tile size · " + $int.to_string(model.tile_size)) + " px",
-                ),
-                $List$Empty$const,
-              ),
-            ),
-            listPrepend(
-              $html.input(
-                listPrepend(
-                  $attr.id("tile-size"),
-                  listPrepend(
-                    $attr.type_("range"),
-                    listPrepend(
-                      $attr.attribute("min", "80"),
-                      listPrepend(
-                        $attr.attribute("max", "320"),
-                        listPrepend(
-                          $attr.attribute("step", "10"),
-                          listPrepend(
-                            $attr.value($int.to_string(model.tile_size)),
-                            listPrepend(
-                              $attr.disabled(model.pattern_mode === "original"),
-                              listPrepend(
-                                $event.on_input(
-                                  (var0) => { return new SetTileSize(var0); },
-                                ),
-                                $List$Empty$const,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              $List$Empty$const,
-            ),
-          ),
-        ),
-        listPrepend(
-          $html.button(
-            listPrepend(
-              $attr.class$("icon-btn"),
-              listPrepend(
-                $event.on_click(Msg$LoadPatternDemo$const),
-                $List$Empty$const,
-              ),
-            ),
-            listPrepend($html.text("Load pinwheel demo"), $List$Empty$const),
-          ),
-          listPrepend(
-            $html.span(
-              listPrepend(
-                $attr.class$("pattern-hint control-hint"),
-                $List$Empty$const,
-              ),
-              listPrepend(
-                $html.text(
-                  "Repeat your drawing edge to edge. Change symmetry as it draws; Reset replays it.",
-                ),
-                $List$Empty$const,
-              ),
-            ),
-            $List$Empty$const,
-          ),
-        ),
-      ),
-    ),
-  );
 }
 
 function view_controls(model) {
@@ -910,64 +696,280 @@ function view_controls(model) {
   );
 }
 
+function view_scene() {
+  return $html.div(
+    listPrepend($attr.class$("scene-area"), $List$Empty$const),
+    listPrepend(
+      $html.canvas(
+        listPrepend(
+          $attr.id("scene-canvas"),
+          listPrepend(
+            $attr.attribute("tabindex", "0"),
+            listPrepend(
+              $attr.attribute(
+                "aria-label",
+                "3D scene with a cube, tetrahedron, and parallelepiped. Use WASD to walk, arrow keys to look, and R to reset.",
+              ),
+              listPrepend(
+                $attr.attribute("aria-describedby", "scene-help"),
+                $List$Empty$const,
+              ),
+            ),
+          ),
+        ),
+      ),
+      listPrepend(
+        $html.div(
+          listPrepend($attr.class$("scene-legend"), $List$Empty$const),
+          listPrepend(
+            $html.span(
+              listPrepend($attr.class$("legend-cube"), $List$Empty$const),
+              listPrepend($html.text("01 / Cube"), $List$Empty$const),
+            ),
+            listPrepend(
+              $html.span(
+                listPrepend($attr.class$("legend-tetra"), $List$Empty$const),
+                listPrepend($html.text("02 / Tetrahedron"), $List$Empty$const),
+              ),
+              listPrepend(
+                $html.span(
+                  listPrepend(
+                    $attr.class$("legend-parallel"),
+                    $List$Empty$const,
+                  ),
+                  listPrepend(
+                    $html.text("03 / Parallelepiped"),
+                    $List$Empty$const,
+                  ),
+                ),
+                $List$Empty$const,
+              ),
+            ),
+          ),
+        ),
+        listPrepend(
+          $html.div(
+            listPrepend(
+              $attr.class$("scene-crosshair"),
+              listPrepend(
+                $attr.attribute("aria-hidden", "true"),
+                $List$Empty$const,
+              ),
+            ),
+            listPrepend($html.text("+"), $List$Empty$const),
+          ),
+          listPrepend(
+            $html.div(
+              listPrepend(
+                $attr.class$("scene-help"),
+                listPrepend($attr.id("scene-help"), $List$Empty$const),
+              ),
+              listPrepend(
+                $html.p(
+                  $List$Empty$const,
+                  listPrepend(
+                    $html.text("Click the scene to explore"),
+                    $List$Empty$const,
+                  ),
+                ),
+                listPrepend(
+                  $html.span(
+                    $List$Empty$const,
+                    listPrepend(
+                      $html.text(
+                        "W A S D  walk   /   ← ↑ ↓ →  look   /   Shift  faster   /   R  reset",
+                      ),
+                      $List$Empty$const,
+                    ),
+                  ),
+                  listPrepend(
+                    $html.span(
+                      listPrepend(
+                        $attr.id("scene-status"),
+                        listPrepend(
+                          $attr.attribute("role", "status"),
+                          $List$Empty$const,
+                        ),
+                      ),
+                      $List$Empty$const,
+                    ),
+                    $List$Empty$const,
+                  ),
+                ),
+              ),
+            ),
+            $List$Empty$const,
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+function view_scene_controls(model) {
+  return $html.div(
+    listPrepend($attr.class$("scene-toolbar"), $List$Empty$const),
+    listPrepend(
+      $html.div(
+        listPrepend($attr.class$("scene-heading"), $List$Empty$const),
+        listPrepend(
+          $html.span(
+            listPrepend($attr.class$("scene-eyebrow"), $List$Empty$const),
+            listPrepend($html.text("ANIMATOR / PHASE 3"), $List$Empty$const),
+          ),
+          listPrepend(
+            $html.h1(
+              $List$Empty$const,
+              listPrepend($html.text("Spatial playground"), $List$Empty$const),
+            ),
+            $List$Empty$const,
+          ),
+        ),
+      ),
+      listPrepend(
+        $html.div(
+          listPrepend(
+            $attr.class$("scene-tabs"),
+            listPrepend(
+              $attr.attribute("aria-label", "Workspace"),
+              $List$Empty$const,
+            ),
+          ),
+          listPrepend(
+            $html.button(
+              listPrepend(
+                $attr.class$("icon-btn"),
+                listPrepend(
+                  $attr.attribute(
+                    "aria-pressed",
+                    (() => {
+                      let $ = model.scene_open;
+                      if ($) {
+                        return "true";
+                      } else {
+                        return "false";
+                      }
+                    })(),
+                  ),
+                  listPrepend(
+                    $event.on_click(new SetScene(true)),
+                    $List$Empty$const,
+                  ),
+                ),
+              ),
+              listPrepend($html.text("3D scene"), $List$Empty$const),
+            ),
+            listPrepend(
+              $html.button(
+                listPrepend(
+                  $attr.class$("icon-btn"),
+                  listPrepend(
+                    $attr.attribute(
+                      "aria-pressed",
+                      (() => {
+                        let $ = model.scene_open;
+                        if ($) {
+                          return "false";
+                        } else {
+                          return "true";
+                        }
+                      })(),
+                    ),
+                    listPrepend(
+                      $event.on_click(new SetScene(false)),
+                      $List$Empty$const,
+                    ),
+                  ),
+                ),
+                listPrepend($html.text("Drawing editor"), $List$Empty$const),
+              ),
+              $List$Empty$const,
+            ),
+          ),
+        ),
+        listPrepend(
+          (() => {
+            let $ = model.scene_open;
+            if ($) {
+              return $html.button(
+                listPrepend(
+                  $attr.class$("icon-btn reset-camera"),
+                  listPrepend(
+                    $event.on_click(Msg$ResetCamera$const),
+                    $List$Empty$const,
+                  ),
+                ),
+                listPrepend($html.text("Reset camera · R"), $List$Empty$const),
+              );
+            } else {
+              return $element.none();
+            }
+          })(),
+          $List$Empty$const,
+        ),
+      ),
+    ),
+  );
+}
+
 function view_anim(model) {
   return $html.div(
     listPrepend($attr.class$("animation-panel"), $List$Empty$const),
     listPrepend(
-      view_controls(model),
+      view_scene_controls(model),
       listPrepend(
-        view_pattern_controls(model),
+        view_scene(),
         listPrepend(
           $html.div(
-            listPrepend($attr.class$("canvas-area"), $List$Empty$const),
-            listPrepend(
-              view_reveal_code(model),
+            listPrepend($attr.class$("drawing-controls"), $List$Empty$const),
+            listPrepend(view_controls(model), $List$Empty$const),
+          ),
+          listPrepend(
+            $html.div(
+              listPrepend($attr.class$("canvas-area"), $List$Empty$const),
               listPrepend(
-                $html.canvas(
-                  listPrepend(
-                    $attr.id("animation-canvas"),
+                view_reveal_code(model),
+                listPrepend(
+                  $html.canvas(
                     listPrepend(
-                      $attr.class$(
-                        (() => {
-                          let $ = model.pattern_mode;
-                          if ($ === "original") {
-                            return "canvas";
-                          } else {
-                            return "canvas pattern-canvas";
-                          }
-                        })(),
-                      ),
+                      $attr.id("animation-canvas"),
                       listPrepend(
-                        $attr.attribute("aria-label", "Animated drawing"),
-                        $List$Empty$const,
+                        $attr.class$("canvas"),
+                        listPrepend(
+                          $attr.attribute("aria-label", "Animated drawing"),
+                          $List$Empty$const,
+                        ),
                       ),
                     ),
                   ),
-                ),
-                listPrepend(
-                  (() => {
-                    let $ = model.output;
-                    if ($ === "") {
-                      return $element.none();
-                    } else {
-                      return $html.pre(
-                        listPrepend(
-                          $attr.class$("output error-output"),
+                  listPrepend(
+                    (() => {
+                      let $ = model.output;
+                      if ($ === "") {
+                        return $element.none();
+                      } else {
+                        return $html.pre(
                           listPrepend(
-                            $attr.attribute("role", "alert"),
+                            $attr.class$("output error-output"),
+                            listPrepend(
+                              $attr.attribute("role", "alert"),
+                              $List$Empty$const,
+                            ),
+                          ),
+                          listPrepend(
+                            $html.text(model.output),
                             $List$Empty$const,
                           ),
-                        ),
-                        listPrepend($html.text(model.output), $List$Empty$const),
-                      );
-                    }
-                  })(),
-                  $List$Empty$const,
+                        );
+                      }
+                    })(),
+                    $List$Empty$const,
+                  ),
                 ),
               ),
             ),
+            $List$Empty$const,
           ),
-          $List$Empty$const,
         ),
       ),
     ),
@@ -976,8 +978,11 @@ function view_anim(model) {
 
 export function view(model) {
   let _block;
-  let $ = model.code_open;
+  let $ = model.scene_open;
+  let $1 = model.code_open;
   if ($) {
+    _block = "app scene-open code-hidden";
+  } else if ($1) {
     _block = "app";
   } else {
     _block = "app code-hidden";
@@ -1003,15 +1008,15 @@ export function main() {
       "let_assert",
       FILEPATH,
       "app",
-      448,
+      442,
       "main",
       "Pattern match failed, no pattern matched the value.",
       {
         value: $,
-        start: 14302,
-        end: 14351,
-        pattern_start: 14313,
-        pattern_end: 14318
+        start: 14203,
+        end: 14252,
+        pattern_start: 14214,
+        pattern_end: 14219
       }
     )
   }

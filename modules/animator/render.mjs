@@ -3,7 +3,6 @@ import {
   setDrawing as set_drawing,
   setSpeed as set_speed,
   resetClock as reset_clock,
-  setPattern as set_pattern,
 } from "./canvas.mjs";
 import {
   List$Empty$const as $List$Empty$const,
@@ -13,7 +12,7 @@ import {
 import * as $shape from "./shape.mjs";
 import { Line } from "./shape.mjs";
 
-export { reset_clock, set_drawing, set_pattern, set_speed };
+export { reset_clock, set_drawing, set_speed };
 
 export class RenderPath extends $CustomType {
   constructor(points, thickness, color, start, end) {
