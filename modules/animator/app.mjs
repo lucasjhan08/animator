@@ -194,11 +194,11 @@ export function init(_) {
       10,
       1.0,
       0,
-      true,
+      false,
     ),
     $effect.from(
       (dispatch) => {
-        $scene.set_active(true);
+        $scene.set_active(false);
         return dispatch(new LoadLibrary($data.load()));
       },
     ),
@@ -1091,10 +1091,10 @@ export function main() {
       "Pattern match failed, no pattern matched the value.",
       {
         value: $,
-        start: 15211,
-        end: 15260,
-        pattern_start: 15222,
-        pattern_end: 15227
+        start: 15213,
+        end: 15262,
+        pattern_start: 15224,
+        pattern_end: 15229
       }
     )
   }
