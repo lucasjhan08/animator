@@ -9,10 +9,12 @@ let frameId = null;
 let previousTime = null;
 const keys = new Set();
 let drawingPaths = [];
+let mazeLayout = false;
 let drawingRevision = 0;
 let segmentCount = 0;
 
-export function setDrawing(paths) {
+export function setDrawing(paths, maze = false) {
+  mazeLayout = maze;
   drawingPaths = Array.from(paths, path => ({ ...path, points: Array.from(path.points) }));
   drawingRevision++;
 }
@@ -92,7 +94,7 @@ function makeRenderer(element) {
   let triangles = null, lines = null;
   function updateGeometry() {
     if (uploadedRevision === drawingRevision) return;
-    const geometry = buildGeometry(drawingPaths);
+    const geometry = buildGeometry(drawingPaths, mazeLayout);
     triangles = upload(geometry.triangles, triangles?.buffer);
     lines = upload(geometry.lines, lines?.buffer);
     segmentCount = geometry.segmentCount;

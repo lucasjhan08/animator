@@ -57,7 +57,7 @@ export const boxFaces = [
 
 // Each visible stroke segment becomes a closed wall with its original footprint.
 // Height is normalized to one here and scaled to the default camera height in the shader.
-export function drawingMeshes(paths) {
+export function drawingMeshes(paths, mazeLayout = false) {
   const segments = [];
   let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
   for (const path of paths) {
@@ -79,11 +79,17 @@ export function drawingMeshes(paths) {
   if (!segments.length) return [];
   const extent = Math.max(maxX - minX, maxY - minY, 1);
   if (!Number.isFinite(extent)) return [];
-  const scale = 10 / extent;
-  const centerX = minX / 2 + maxX / 2, centerY = minY / 2 + maxY / 2;
+  // Maze coordinates use 160-unit cells (four world units). Its entrance at
+  // drawing (0, -400) maps exactly to the default camera X/Z, independent of
+  // wall thickness. Other drawings retain their automatic fit and centering.
+  const scale = mazeLayout ? 1 / 40 : 10 / extent;
+  const centerX = mazeLayout ? 0 : minX / 2 + maxX / 2;
+  const centerY = mazeLayout ? 0 : minY / 2 + maxY / 2;
+  const offsetX = mazeLayout ? initialCamera().x : 0;
+  const offsetZ = mazeLayout ? initialCamera().z + 400 * scale : 0;
   return segments.map(({ a, b, thickness, color }) => {
-    const ax = (a.x - centerX) * scale, az = (a.y - centerY) * scale;
-    const bx = (b.x - centerX) * scale, bz = (b.y - centerY) * scale;
+    const ax = (a.x - centerX) * scale + offsetX, az = (a.y - centerY) * scale + offsetZ;
+    const bx = (b.x - centerX) * scale + offsetX, bz = (b.y - centerY) * scale + offsetZ;
     const length = Math.hypot(bx - ax, bz - az);
     const halfWidth = Math.max(0.0125, thickness * scale / 2);
     const nx = -(bz - az) / length * halfWidth;
@@ -99,10 +105,10 @@ export function drawingMeshes(paths) {
   });
 }
 
-export function buildGeometry(paths = []) {
+export function buildGeometry(paths = [], mazeLayout = false) {
   const triangles = [], lines = [];
   const vertex = (target, point, color) => target.push(...point, ...color);
-  const meshes = drawingMeshes(paths);
+  const meshes = drawingMeshes(paths, mazeLayout);
   for (const mesh of meshes) {
     const center = [0, 1, 2].map(i => mesh.vertices.reduce((sum, p) => sum + p[i], 0) / mesh.vertices.length);
     const edges = new Set();
