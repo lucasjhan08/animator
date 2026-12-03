@@ -23,7 +23,6 @@ import {
   CustomType as $CustomType,
   makeError,
 } from "./gleam.mjs";
-import * as $maze from "./maze.mjs";
 import * as $parser from "./parser.mjs";
 import * as $render from "./render.mjs";
 import * as $scene from "./scene.mjs";
@@ -155,11 +154,6 @@ export class ResetCamera extends $CustomType {}
 export const Msg$ResetCamera$const = new ResetCamera();
 export const Msg$ResetCamera = () => Msg$ResetCamera$const;
 export const Msg$isResetCamera = (value) => value instanceof ResetCamera;
-
-export class LoadMaze extends $CustomType {}
-export const Msg$LoadMaze$const = new LoadMaze();
-export const Msg$LoadMaze = () => Msg$LoadMaze$const;
-export const Msg$isLoadMaze = (value) => value instanceof LoadMaze;
 
 const default_code = "fn draw(shape_slider: Int) -> List(Path) {\n  [Path(Line(Point(0, 0), Point(100, 100)), 0, 10, 2)]\n}\n";
 
@@ -455,52 +449,8 @@ export function update(model, msg) {
       ),
       $effect.from((_) => { return $scene.set_active(active); }),
     ];
-  } else if (msg instanceof ResetCamera) {
-    return [model, $effect.from((_) => { return $scene.reset_camera(); })];
   } else {
-    let _block;
-    let $ = $list.key_find(model.library.drawings, "maze");
-    if ($ instanceof Ok) {
-      _block = model.library.drawings;
-    } else {
-      _block = $list.append(
-        model.library.drawings,
-        listPrepend(["maze", $maze.source], $List$Empty$const),
-      );
-    }
-    let drawings = _block;
-    let $1 = open_library(
-      new Model(
-        model.source,
-        model.code_open,
-        model.output,
-        model.library,
-        model.shape_slider,
-        model.speed,
-        model.menu_revision,
-        true,
-      ),
-      new $data.Library("maze", drawings),
-    );
-    let next = $1[0];
-    let load = $1[1];
-    return [
-      next,
-      $effect.batch(
-        listPrepend(
-          load,
-          listPrepend(
-            $effect.from(
-              (_) => {
-                $scene.set_active(true);
-                return $scene.reset_camera();
-              },
-            ),
-            $List$Empty$const,
-          ),
-        ),
-      ),
-    ];
+    return [model, $effect.from((_) => { return $scene.reset_camera(); })];
   }
 }
 
@@ -954,36 +904,24 @@ function view_scene_controls(model) {
           ),
         ),
         listPrepend(
-          $html.button(
-            listPrepend(
-              $attr.class$("icon-btn reset-camera"),
-              listPrepend(
-                $event.on_click(Msg$LoadMaze$const),
-                $List$Empty$const,
-              ),
-            ),
-            listPrepend($html.text("Start maze"), $List$Empty$const),
-          ),
-          listPrepend(
-            (() => {
-              let $ = model.scene_open;
-              if ($) {
-                return $html.button(
+          (() => {
+            let $ = model.scene_open;
+            if ($) {
+              return $html.button(
+                listPrepend(
+                  $attr.class$("icon-btn reset-camera"),
                   listPrepend(
-                    $attr.class$("icon-btn reset-camera"),
-                    listPrepend(
-                      $event.on_click(Msg$ResetCamera$const),
-                      $List$Empty$const,
-                    ),
+                    $event.on_click(Msg$ResetCamera$const),
+                    $List$Empty$const,
                   ),
-                  listPrepend($html.text("Reset camera · R"), $List$Empty$const),
-                );
-              } else {
-                return $element.none();
-              }
-            })(),
-            $List$Empty$const,
-          ),
+                ),
+                listPrepend($html.text("Reset camera · R"), $List$Empty$const),
+              );
+            } else {
+              return $element.none();
+            }
+          })(),
+          $List$Empty$const,
         ),
       ),
     ),
@@ -1086,15 +1024,15 @@ export function main() {
       "let_assert",
       FILEPATH,
       "app",
-      478,
+      450,
       "main",
       "Pattern match failed, no pattern matched the value.",
       {
         value: $,
-        start: 15213,
-        end: 15262,
-        pattern_start: 15224,
-        pattern_end: 15229
+        start: 14486,
+        end: 14535,
+        pattern_start: 14497,
+        pattern_end: 14502
       }
     )
   }

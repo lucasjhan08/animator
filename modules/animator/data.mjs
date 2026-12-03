@@ -17,6 +17,7 @@ import {
   CustomType as $CustomType,
   makeError,
 } from "./gleam.mjs";
+import * as $maze from "./maze.mjs";
 
 export { prompt_drawing_name, storage_get, storage_set };
 
@@ -47,10 +48,10 @@ export function initial() {
       "let_assert",
       FILEPATH,
       "data",
-      16,
+      17,
       "initial",
       "Pattern match failed, no pattern matched the value.",
-      { value: $, start: 345, end: 387, pattern_start: 356, pattern_end: 372 }
+      { value: $, start: 357, end: 399, pattern_start: 368, pattern_end: 384 }
     )
   } else {
     name = $.head[0];
@@ -79,6 +80,21 @@ export function set_source(library, text) {
       },
     ),
   );
+}
+
+function with_maze(library) {
+  let $ = $list.key_find(library.drawings, "maze");
+  if ($ instanceof Ok) {
+    return library;
+  } else {
+    return new Library(
+      "maze",
+      $list.append(
+        library.drawings,
+        listPrepend(["maze", $maze.source], $List$Empty$const),
+      ),
+    );
+  }
 }
 
 export function load() {
@@ -123,7 +139,7 @@ export function load() {
       names,
     ));
     if ($) {
-      return library;
+      return with_maze(library);
     } else {
       return initial();
     }
