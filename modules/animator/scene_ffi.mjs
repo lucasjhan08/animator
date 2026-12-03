@@ -1,5 +1,6 @@
 import { NEAR, FAR, FOV, controlledKeys, initialCamera, moveCamera, buildGeometry } from "./scene_math.mjs";
 
+const extrusionHeight = initialCamera().y;
 let camera = initialCamera();
 let active = false;
 let canvas = null;
@@ -121,7 +122,7 @@ function makeRenderer(element) {
     gl.uniform3f(cameraLocation, camera.x, camera.y, camera.z);
     gl.uniform2f(angles, camera.yaw, camera.pitch);
     gl.uniform1f(aspect, width / height);
-    gl.uniform1f(heightLocation, camera.y);
+    gl.uniform1f(heightLocation, extrusionHeight);
     // Push filled surfaces slightly back so outlines do not flicker against them.
     gl.enable(gl.POLYGON_OFFSET_FILL);
     gl.polygonOffset(1, 1);
@@ -182,7 +183,7 @@ function frame(time) {
   if (canvas && renderer && canvas.clientWidth && canvas.clientHeight && !document.hidden) {
     moveCamera(camera, keys, dt);
     renderer();
-    const height = `Height ${camera.y.toFixed(1)} · extrusion matches your viewpoint`;
+    const height = `Camera height ${camera.y.toFixed(1)} · fixed extrusion ${extrusionHeight.toFixed(1)}`;
     status(!segmentCount
       ? "No visible strokes. Choose a drawing or add paths in the drawing editor."
       : document.activeElement === canvas

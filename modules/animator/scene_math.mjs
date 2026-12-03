@@ -56,7 +56,7 @@ export const boxFaces = [
 ];
 
 // Each visible stroke segment becomes a closed wall with its original footprint.
-// Height is normalized to one here and scaled to the camera height in the shader.
+// Height is normalized to one here and scaled to the default camera height in the shader.
 export function drawingMeshes(paths) {
   const segments = [];
   let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;

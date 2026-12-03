@@ -484,7 +484,7 @@ function view_scene(model) {
             listPrepend(
               $attr.attribute(
                 "aria-label",
-                "Your drawing extruded upwards to camera height. WASD to walk, arrows to look, Space to rise, Shift and Space to descend, R to reset.",
+                "Your drawing extruded upwards to the fixed default camera height. WASD to walk, arrows to look, Space to rise, Shift and Space to descend, R to reset.",
               ),
               listPrepend(
                 $attr.attribute("aria-describedby", "scene-help"),
@@ -506,7 +506,9 @@ function view_scene(model) {
               $html.span(
                 $List$Empty$const,
                 listPrepend(
-                  $html.text("Complete drawing · extruded to viewpoint height"),
+                  $html.text(
+                    "Complete drawing · fixed default viewpoint height",
+                  ),
                   $List$Empty$const,
                 ),
               ),
@@ -1027,10 +1029,10 @@ export function main() {
       "Pattern match failed, no pattern matched the value.",
       {
         value: $,
-        start: 14430,
-        end: 14479,
-        pattern_start: 14441,
-        pattern_end: 14446
+        start: 14450,
+        end: 14499,
+        pattern_start: 14461,
+        pattern_end: 14466
       }
     )
   }
